@@ -4,6 +4,8 @@ import './index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { App } from '@/app/App'
+
 const rootElement = document.getElementById('root')
 
 if (!rootElement) {
@@ -12,6 +14,6 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <h1 className="p-10 text-28 font-semibold">Вакансії</h1>
+    <App />
   </StrictMode>,
 )
