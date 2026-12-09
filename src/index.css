@@ -1,0 +1,69 @@
+@import 'tailwindcss';
+
+/*
+ * Токени з макета. Стандартні шкали кольорів, розмірів шрифту і радіусів Tailwind вимкнені через
+ * initial, тож у класах доступні лише значення з дизайну. Шкала відступів стандартна: Tailwind 4
+ * приймає множник з кроком 0.25, тобто будь-який відступ у пікселях (gap-3.75 дає 15px).
+ */
+@theme {
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-page: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-ink: #1f2c47;
+  --color-muted: #6b7280;
+  --color-date: #6e7283;
+  --color-link: #0074ad;
+  --color-accent: #d81b60;
+  --color-accent-soft: #fde7ef;
+  --color-line: #adb8cc;
+  --color-divider: #e5e7eb;
+  --color-tag: #f3f5f7;
+  --color-hot: #b03000;
+  --color-hot-soft: #ffe8e0;
+  --color-closed: #4b5563;
+  --color-closed-soft: #e5e7eb;
+
+  /* Назва розміру в px з макета. Висота рядка за замовчуванням та, що трапляється найчастіше,
+     інші задаються модифікатором: text-16/6.5 дає 16px з висотою рядка 26px */
+  --text-*: initial;
+  --text-12: 0.75rem;
+  --text-12--line-height: 1rem;
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.125rem;
+  --text-14: 0.875rem;
+  --text-14--line-height: 1.375rem;
+  --text-15: 0.9375rem;
+  --text-15--line-height: 1.375rem;
+  --text-16: 1rem;
+  --text-16--line-height: 1.5rem;
+  --text-18: 1.125rem;
+  --text-18--line-height: 1.625rem;
+  --text-20: 1.25rem;
+  --text-20--line-height: 1.75rem;
+  --text-22: 1.375rem;
+  --text-22--line-height: 1.75rem;
+  --text-24: 1.5rem;
+  --text-24--line-height: 2.125rem;
+  --text-28: 1.75rem;
+  --text-28--line-height: 2.125rem;
+
+  --radius-*: initial;
+  --radius-5: 5px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-page font-sans text-16 text-ink antialiased;
+  }
+}
