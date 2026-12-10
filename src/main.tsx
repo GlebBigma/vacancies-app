@@ -5,6 +5,9 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { App } from '@/app/App'
+import { reloadOnStaleChunk } from '@/app/reload-on-stale-chunk'
+
+reloadOnStaleChunk()
 
 const rootElement = document.getElementById('root')
 
