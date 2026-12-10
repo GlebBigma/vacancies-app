@@ -1,13 +1,21 @@
 import { Link } from 'react-router'
 
+import { StatusMessage } from '@/shared/ui/StatusMessage'
+
 export function NotFoundPage() {
   return (
     <>
-      <h1 className="text-28 font-semibold">Сторінку не знайдено</h1>
-      <p className="mt-2 text-muted">Можливо, посилання застаріло або в адресі помилка.</p>
-      <Link to="/" className="mt-4 inline-block text-15/6 font-semibold text-link">
-        До списку вакансій
-      </Link>
+      <title>Сторінку не знайдено</title>
+      <StatusMessage
+        headingLevel={1}
+        title="Сторінку не знайдено"
+        description="Можливо, посилання застаріло або в адресі помилка."
+        action={
+          <Link to="/" className="text-15/6 font-semibold text-link hover:underline">
+            До списку вакансій
+          </Link>
+        }
+      />
     </>
   )
 }

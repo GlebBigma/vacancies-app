@@ -7,6 +7,16 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+/** Шари імпортуються лише згори вниз: app → pages → features → shared. */
+function forbidImportsFrom(layers, message) {
+  return {
+    'no-restricted-imports': [
+      'error',
+      { patterns: [{ group: layers.map((layer) => `@/${layer}/*`), message }] },
+    ],
+  }
+}
+
 export default defineConfig([
   globalIgnores(['dist', 'coverage']),
   {
@@ -30,6 +40,20 @@ export default defineConfig([
         tsconfigRootDir: import.meta.dirname,
       },
     },
+  },
+  {
+    files: ['src/shared/**'],
+    rules: forbidImportsFrom(
+      ['features', 'pages', 'app'],
+      'shared не знає про предметну область: імпорт з features, pages і app заборонений',
+    ),
+  },
+  {
+    files: ['src/features/**'],
+    rules: forbidImportsFrom(
+      ['pages', 'app'],
+      'Фіча не залежить від сторінок і app: передайте потрібне через пропси',
+    ),
   },
   // Вимикає правила, що конфліктують з Prettier, тому йде останнім
   prettier,

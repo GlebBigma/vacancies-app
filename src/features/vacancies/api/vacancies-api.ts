@@ -11,20 +11,31 @@ export type VacanciesParams = {
 }
 
 /**
- * Порожні значення не надсилаються: `q=` повертає 0 вакансій замість усіх, а `city=` і
- * `salaryFrom=` дають 422. `salaryFrom=0` відкидає вакансії без зарплати, тому 0 вважаємо
- * відсутнім фільтром. `city` і `page` передаються як є, їх має перевірити схема параметрів URL.
+ * Лишає тільки значення, які змінюють відповідь API: порожній `q=` повертає 0 вакансій замість
+ * усіх, `salaryFrom=0` відкидає вакансії без зарплати, а `page=1` дорівнює відсутньому `page`.
+ * Результат іде і в запит, і в ключ кешу, тож `{}` і `{ page: 1, q: ' ' }` дають один запис.
+ * Коректність `city` і `page` тут не перевіряється, це робота схеми параметрів URL.
  */
-export function toSearchParams(params: VacanciesParams): SearchParams {
+export function normalizeVacanciesParams(params: VacanciesParams): VacanciesParams {
+  const normalized: VacanciesParams = {}
   const q = params.q?.trim()
 
-  return {
-    q: q || undefined,
-    city: params.city,
-    salaryFrom: params.salaryFrom && params.salaryFrom > 0 ? params.salaryFrom : undefined,
-    remote: params.remote ? 1 : undefined,
-    page: params.page,
+  if (q) normalized.q = q
+  if (params.city !== undefined) normalized.city = params.city
+  if (params.salaryFrom !== undefined && params.salaryFrom > 0) {
+    normalized.salaryFrom = params.salaryFrom
   }
+  if (params.remote) normalized.remote = true
+  if (params.page !== undefined && params.page > 1) normalized.page = params.page
+
+  return normalized
+}
+
+/** API розуміє `remote` лише як `1`, а `true` ігнорує. */
+export function toSearchParams(params: VacanciesParams): SearchParams {
+  const { q, city, salaryFrom, remote, page } = normalizeVacanciesParams(params)
+
+  return { q, city, salaryFrom, remote: remote ? 1 : undefined, page }
 }
 
 export function getVacancies(params: VacanciesParams, signal?: AbortSignal) {
