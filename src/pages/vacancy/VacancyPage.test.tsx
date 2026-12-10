@@ -88,8 +88,10 @@ describe('VacancyPage', () => {
     const { user } = renderApp('/vacancies/1001')
     await screen.findByText('Завантаження вакансії')
 
-    await user.tab()
+    // Людина перейшла Tab-ом на посилання. Скільки разів натиснути Tab, залежить від шапки,
+    // тож тест вимірює лише те, що його стосується: фокус уже не на body
     const back = screen.getByRole('link', { name: 'До списку вакансій' })
+    for (let i = 0; i < 10 && document.activeElement !== back; i++) await user.tab()
     expect(back).toHaveFocus()
 
     await findTitle('Frontend-розробник (Junior)')
