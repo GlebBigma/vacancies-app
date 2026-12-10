@@ -68,3 +68,10 @@ export function createVacancies(): Vacancy[] {
     }),
   ]
 }
+
+/** Однакові вакансії з номером у назві, щоб вистачило на кілька сторінок. */
+export function createNumberedVacancies(count: number): Vacancy[] {
+  return Array.from({ length: count }, (_, index) =>
+    createVacancy({ id: 2001 + index, title: `Вакансія ${index + 1}` }),
+  )
+}

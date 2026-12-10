@@ -60,7 +60,7 @@ describe('VacanciesPage', () => {
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Знайдено 5 вакансій' }),
-    ).toBeInTheDocument()
+    ).toHaveFocus()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
