@@ -5,7 +5,7 @@ export const MAX_SALARY_FROM = 1_000_000
 
 // Лише цифри, а не z.coerce: API відповідає 422 на page=1.5, page=+2 і salaryFrom=1e4,
 // хоча Number() їх розбирає. z.int() відкидає числа за межами безпечного діапазону
-const positiveInt = z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(1))
+export const positiveInt = z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(1))
 
 /**
  * Параметри пошуку з URL. Кожне поле перевіряється окремо: невалідне значення catch замінює
@@ -67,15 +67,6 @@ export function serializeVacanciesParams(params: VacanciesParams): URLSearchPara
   if (page !== undefined) searchParams.set('page', String(page))
 
   return searchParams
-}
-
-/**
- * id вакансії з адреси `/vacancies/:id`. Невалідний id (`abc`, `0`, `1001.5`) дає undefined, і сторінка
- * одразу показує «Вакансію не знайдено»: API на нього все одно відповів би 404.
- */
-export function parseVacancyId(value: string | undefined): number | undefined {
-  const result = positiveInt.safeParse(value)
-  return result.success ? result.data : undefined
 }
 
 /** Чи задано хоч один фільтр. Номер сторінки не рахується */

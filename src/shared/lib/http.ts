@@ -9,42 +9,24 @@ const REQUEST_TIMEOUT_MS = 10_000
 /** Відповідь сервера з кодом 4xx або 5xx. Мережеві помилки fetch кидає сам, як TypeError. */
 export class ApiError extends Error {
   readonly status: number
-  readonly body: unknown
 
-  constructor(status: number, body: unknown) {
+  constructor(status: number) {
     super(`Запит завершився з кодом ${status}`)
     this.name = 'ApiError'
     this.status = status
-    this.body = body
   }
 }
-
-export type SearchParams = Record<string, string | number | undefined>
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'DELETE'
-  searchParams?: SearchParams
+  searchParams?: URLSearchParams
   signal?: AbortSignal
 }
 
-function buildUrl(path: string, searchParams: SearchParams = {}): string {
+function buildUrl(path: string, searchParams?: URLSearchParams): string {
   const url = new URL(env.apiBaseUrl + path)
-
-  for (const [key, value] of Object.entries(searchParams)) {
-    if (value !== undefined) {
-      url.searchParams.set(key, String(value))
-    }
-  }
-
+  if (searchParams) url.search = searchParams.toString()
   return url.toString()
-}
-
-async function readBody(response: Response): Promise<unknown> {
-  try {
-    return await response.json()
-  } catch {
-    return null
-  }
 }
 
 async function send(path: string, options: RequestOptions = {}): Promise<Response> {
@@ -58,7 +40,7 @@ async function send(path: string, options: RequestOptions = {}): Promise<Respons
   })
 
   if (!response.ok) {
-    throw new ApiError(response.status, await readBody(response))
+    throw new ApiError(response.status)
   }
 
   return response

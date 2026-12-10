@@ -2,7 +2,8 @@ import { Skeleton } from '@/shared/ui/Skeleton'
 
 export function VacancyDetailsSkeleton() {
   return (
-    // aria-hidden на корені, щоб скрінрідер не оголошував розділювачі. Про завантаження каже role="status" сторінки
+    // aria-hidden на корені, щоб скрінрідер не оголошував роздільники. Про завантаження каже
+    // role="status" сторінки
     <div
       aria-hidden="true"
       className="flex flex-col gap-5 rounded-20 border border-line bg-surface p-5 md:gap-6 md:rounded-16 md:p-8"

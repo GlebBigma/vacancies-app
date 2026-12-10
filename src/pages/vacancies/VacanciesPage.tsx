@@ -1,13 +1,12 @@
-import { useEffect, useRef } from 'react'
-import { NavigationType, useLocation, useNavigationType } from 'react-router'
+import { useRef } from 'react'
+import { useLocation } from 'react-router'
 
 import { useCities, useVacancies } from '@/features/vacancies/api/queries'
-import { FavoriteButton } from '@/features/vacancies/components/FavoriteButton'
+import { FavoriteIconButton } from '@/features/vacancies/components/FavoriteButtons'
 import { VacancyFilters } from '@/features/vacancies/components/VacancyFilters'
 import { VacancyList, VacancyListSkeleton } from '@/features/vacancies/components/VacancyList'
 import { formatVacanciesFound } from '@/features/vacancies/lib/format-count'
 import { hasFilters } from '@/features/vacancies/lib/vacancies-params'
-import { getVacancyPath } from '@/features/vacancies/lib/vacancy-path'
 import { cx } from '@/shared/lib/cx'
 import { ApiError } from '@/shared/lib/http'
 import { Button } from '@/shared/ui/Button'
@@ -16,42 +15,36 @@ import { Pagination } from '@/shared/ui/Pagination'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { StatusMessage } from '@/shared/ui/StatusMessage'
 
-import { rememberReturnFocus, takeReturnFocus } from './return-focus'
+import { rememberReturnFocus, useRestoreReturnFocus } from './return-focus'
 import { toSearch, useVacanciesParams } from './use-vacancies-params'
 
 export function VacanciesPage() {
   const [params, setParams] = useVacanciesParams()
   const location = useLocation()
-  const navigationType = useNavigationType()
-  const listRef = useRef<HTMLDivElement>(null)
   const { data, isPending, isPlaceholderData, isError, error, refetch } = useVacancies(params)
   const { data: cities, isError: isCitiesError } = useCities()
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
 
-  const isLoading = isPending || isPlaceholderData
+  const isLoadingResults = isPending || isPlaceholderData
   const foundText = data ? formatVacanciesFound(data.total) : undefined
+  const isEmpty = data?.total === 0
   const hasItems = data !== undefined && data.items.length > 0
   const hasPages = hasItems && data.pages > 1
   // Номер сторінки з URL більший за кількість сторінок: API віддає порожній items, але total > 0
   const isPageOutOfRange = data !== undefined && data.total > 0 && !hasItems
+  // Помилку показуємо, лише коли даних немає. Якщо впало фонове оновлення, лишаємо старі дані
+  const isLoadError = isError && data === undefined
+  // Формат параметрів перевіряє схема URL, тож 422 означає місто, якого API не знає,
+  // наприклад зі старого посилання
+  const isUnknownCity = isLoadError && error instanceof ApiError && error.status === 422
 
-  // Кнопки скидання, повтору і переходу зникають після кліку разом зі своїм станом, а посилання
-  // пагінації лишається внизу прокрученої вгору сторінки. Щоб фокус не впав на body чи не
-  // лишився внизу, переносимо його на заголовок: звідти клавіатура і скрінрідер почнуть новий список.
-  // Не в поле пошуку: на телефоні фокус у полі відкрив би клавіатуру
+  // Кнопка скидання, повтору чи переходу зникає після кліку, а посилання пагінації лишається внизу
+  // прокрученої вгору сторінки. Тому фокус переносимо на заголовок, з якого починається новий список.
+  // Не в поле пошуку: на телефоні це відкрило б клавіатуру
   const focusHeading = () => headingRef.current?.focus({ preventScroll: true })
 
-  // Після «Назад» зі сторінки вакансії ставимо фокус на картку, з якої прийшли. Інакше він на body,
-  // і перший Tab веде на поле пошуку вгорі, хоча прокрутка відновилась до картки. focus() без
-  // preventScroll: якщо прокрутка не відновилась (список вантажився заново), картка сама стане видимою
-  useEffect(() => {
-    if (navigationType !== NavigationType.Pop || !hasItems) return
-
-    const vacancyId = takeReturnFocus()
-    if (vacancyId === undefined) return
-
-    listRef.current?.querySelector<HTMLElement>(`a[href="${getVacancyPath(vacancyId)}"]`)?.focus()
-  }, [navigationType, hasItems])
+  useRestoreReturnFocus(listRef, hasItems)
 
   return (
     <div className="flex flex-col gap-6">
@@ -84,7 +77,7 @@ export function VacanciesPage() {
       {/* Live-регіон існує постійно: скрінрідери надійно оголошують зміну тексту в ньому,
           а не появу нового елемента з role="status" */}
       <p role="status" className="sr-only">
-        {isLoading
+        {isLoadingResults
           ? 'Завантаження вакансій'
           : [
               foundText,
@@ -97,41 +90,38 @@ export function VacanciesPage() {
 
       {isPending && <VacancyListSkeleton />}
 
-      {/* Помилку показуємо, лише коли нема чого показати. Якщо фонове оновлення впало, лишаємо старі дані */}
-      {isError &&
-        !data &&
-        (error instanceof ApiError && error.status === 422 ? (
-          // Формат параметрів перевіряє схема URL, тож 422 означає місто, якого API не знає,
-          // наприклад зі старого посилання
-          <StatusMessage
-            role="alert"
-            title="Не вдалося застосувати фільтри"
-            description="Посилання містить фільтр, якого більше немає."
-            action={
-              <ButtonLink to={toSearch({})} onClick={focusHeading}>
-                Скинути фільтри
-              </ButtonLink>
-            }
-          />
-        ) : (
-          <StatusMessage
-            role="alert"
-            title="Не вдалося завантажити вакансії"
-            description="Перевірте з'єднання з інтернетом і спробуйте ще раз."
-            action={
-              <Button
-                onClick={() => {
-                  void refetch()
-                  focusHeading()
-                }}
-              >
-                Спробувати ще
-              </Button>
-            }
-          />
-        ))}
+      {isUnknownCity && (
+        <StatusMessage
+          role="alert"
+          title="Не вдалося застосувати фільтри"
+          description="Посилання містить фільтр, якого більше немає."
+          action={
+            <ButtonLink to={toSearch({})} onClick={focusHeading}>
+              Скинути фільтри
+            </ButtonLink>
+          }
+        />
+      )}
 
-      {data && data.total === 0 && (
+      {isLoadError && !isUnknownCity && (
+        <StatusMessage
+          role="alert"
+          title="Не вдалося завантажити вакансії"
+          description="Перевірте з'єднання з інтернетом і спробуйте ще раз."
+          action={
+            <Button
+              onClick={() => {
+                void refetch()
+                focusHeading()
+              }}
+            >
+              Спробувати ще
+            </Button>
+          }
+        />
+      )}
+
+      {isEmpty && (
         <StatusMessage
           title="Вакансій не знайдено"
           description="Спробуйте змінити запит або прибрати частину фільтрів."
@@ -168,7 +158,7 @@ export function VacanciesPage() {
             vacancies={data.items}
             linkState={{ listSearch: location.search }}
             onOpen={rememberReturnFocus}
-            renderAction={(vacancy) => <FavoriteButton vacancy={vacancy} />}
+            renderAction={(vacancy) => <FavoriteIconButton vacancy={vacancy} />}
           />
         </div>
       )}

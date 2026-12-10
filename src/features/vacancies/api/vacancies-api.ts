@@ -11,7 +11,7 @@ export function getVacancies(params: VacanciesParams, signal?: AbortSignal) {
   if (q) searchParams.set('q', normalizeApostrophes(q))
 
   return getJson('/vacancies', vacanciesPageSchema, {
-    searchParams: Object.fromEntries(searchParams),
+    searchParams,
     signal,
   })
 }

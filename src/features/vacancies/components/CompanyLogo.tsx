@@ -21,8 +21,8 @@ type CompanyLogoProps = {
  * alt порожній, бо назва компанії завжди стоїть поруч текстом.
  */
 export function CompanyLogo({ name, logo, size, className }: CompanyLogoProps) {
-  // Запам'ятовуємо саме адресу, що не завантажилась: якщо logo зміниться, нову адресу завантажимо
-  // знову без скидання стану в useEffect
+  // Зберігаємо адресу, що не завантажилась, а не прапорець: коли logo зміниться, нова адреса спробує
+  // завантажитись без скидання стану в useEffect
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const base = cx('shrink-0', SIZES[size], className)
 

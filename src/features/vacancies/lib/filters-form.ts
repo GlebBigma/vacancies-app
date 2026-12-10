@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
-import { LOCALE } from '@/shared/lib/locale'
+import { formatNumber } from '@/shared/lib/locale'
 
 import { MAX_SALARY_FROM, normalizeVacanciesParams, type VacanciesParams } from './vacancies-params'
 
-const maxSalaryText = new Intl.NumberFormat(LOCALE).format(MAX_SALARY_FROM)
+const maxSalaryText = formatNumber(MAX_SALARY_FROM)
 
 /**
  * Поля форми зберігають рядки, як їх ввів користувач. Схема перевіряє їх і перетворює

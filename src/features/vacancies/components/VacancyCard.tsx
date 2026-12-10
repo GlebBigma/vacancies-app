@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 
 import { cx } from '@/shared/lib/cx'
 import { isPlainClick } from '@/shared/lib/is-plain-click'
-import { Badge } from '@/shared/ui/Badge'
 import { TagList } from '@/shared/ui/TagList'
 
 import type { Vacancy } from '../api/schemas'
@@ -14,10 +13,11 @@ import { formatSalary } from '../lib/format-salary'
 import type { ListLinkState } from '../lib/list-link-state'
 import { getVacancyPath } from '../lib/vacancy-path'
 import { CompanyLogo } from './CompanyLogo'
+import { VacancyBadges } from './VacancyBadges'
 
 type VacancyCardProps = {
   vacancy: Vacancy
-  /** Кнопка в картці, наприклад «зберегти» */
+  /** Кнопка в картці, наприклад «Зберегти» */
   action?: ReactNode
   /** Передається в історію разом з переходом, щоб сторінка вакансії могла повернути до списку */
   linkState?: ListLinkState
@@ -25,7 +25,7 @@ type VacancyCardProps = {
   onOpen?: (id: number) => void
 }
 
-/*
+/**
  * Одна розмітка на два макети. На мобільному картка є сіткою, а обгортки з `contents` випадають
  * з розкладки, і їхні діти шикуються в сітці в порядку мобільного макета. З md ті самі обгортки
  * стають flex-контейнерами десктопного макета. Відступи між рядками сітки задає mt-*, бо в макеті
@@ -39,7 +39,6 @@ export function VacancyCard({ vacancy, action, linkState, onOpen }: VacancyCardP
   const titleId = useId()
   const location = formatLocation(vacancy.city, vacancy.remote)
   const salary = formatSalary(vacancy.salary)
-  const hasBadges = vacancy.isHot || vacancy.isClosed
 
   return (
     <article
@@ -79,12 +78,10 @@ export function VacancyCard({ vacancy, action, linkState, onOpen }: VacancyCardP
               </Link>
             </h2>
 
-            {hasBadges && (
-              <div className="col-span-full row-start-3 mt-3 flex flex-wrap gap-2 md:mt-0 md:gap-2.5">
-                {vacancy.isHot && <Badge variant="hot">Гаряча</Badge>}
-                {vacancy.isClosed && <Badge variant="closed">Вакансію закрито</Badge>}
-              </div>
-            )}
+            <VacancyBadges
+              vacancy={vacancy}
+              className="col-span-full row-start-3 mt-3 md:mt-0 md:gap-2.5"
+            />
           </div>
 
           <p className="col-start-2 row-start-2 mt-0.5 text-14 wrap-break-word text-muted md:mt-0">

@@ -1,18 +1,19 @@
 import { ArrowLeft } from 'lucide-react'
 import { useRef } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 
 import { useVacancy, useVacancyFromLists } from '@/features/vacancies/api/queries'
-import { FavoriteToggle } from '@/features/vacancies/components/FavoriteButton'
+import { FavoriteTextButton } from '@/features/vacancies/components/FavoriteButtons'
 import { VacancyDetails } from '@/features/vacancies/components/VacancyDetails'
 import { VacancyDetailsSkeleton } from '@/features/vacancies/components/VacancyDetailsSkeleton'
 import { parseListLinkState } from '@/features/vacancies/lib/list-link-state'
-import { parseVacancyId } from '@/features/vacancies/lib/vacancies-params'
+import { parseVacancyId } from '@/features/vacancies/lib/vacancy-path'
 import { ApiError } from '@/shared/lib/http'
 import { isPlainClick } from '@/shared/lib/is-plain-click'
 import { useFocusWhenLost } from '@/shared/lib/use-focus-when-lost'
 import { Button } from '@/shared/ui/Button'
 import { StatusMessage } from '@/shared/ui/StatusMessage'
+import { TextLink } from '@/shared/ui/TextLink'
 
 export function VacancyPage() {
   const id = parseVacancyId(useParams().id)
@@ -53,7 +54,7 @@ function VacancyContent({ id }: { id: number }) {
           <VacancyDetails
             vacancy={vacancy}
             titleRef={titleRef}
-            action={<FavoriteToggle vacancy={vacancy} />}
+            action={<FavoriteTextButton vacancy={vacancy} />}
           />
         </>
       ) : isPending ? (
@@ -106,7 +107,7 @@ function BackToListLink() {
   const fromList = parseListLinkState(location.state)
 
   return (
-    <Link
+    <TextLink
       to={{ pathname: '/', search: fromList?.listSearch ?? '' }}
       onClick={(event) => {
         // Прийшли зі списку: повертаємось назад в історії. Так список відновить фільтри, а поки
@@ -116,10 +117,10 @@ function BackToListLink() {
           void navigate(-1)
         }
       }}
-      className="flex w-fit items-center gap-1.5 text-15/6 font-semibold text-link hover:underline"
+      className="flex w-fit items-center gap-1.5"
     >
       <ArrowLeft className="size-5" aria-hidden="true" />
       До списку вакансій
-    </Link>
+    </TextLink>
   )
 }

@@ -8,7 +8,7 @@ export function createQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        // Повернення зі сторінки вакансії на список протягом 30 с не робить нового запиту
+        // Повернення зі сторінки вакансії до списку протягом 30 с не робить нового запиту
         staleTime: 30_000,
         retry: (failureCount, error) => failureCount < MAX_RETRIES && isRetryableError(error),
       },

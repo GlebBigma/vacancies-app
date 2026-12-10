@@ -4,7 +4,7 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-// numeric: 'always', бо з 'auto' Intl пише «позавчора» замість «2 дні тому», як у макеті
+// numeric: 'always', бо з 'auto' Intl пише «позавчора», а в макеті «2 дні тому»
 const relativeFormat = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'always' })
 const dayMonthFormat = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long' })
 const fullDateFormat = new Intl.DateTimeFormat(LOCALE, {

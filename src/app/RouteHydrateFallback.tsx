@@ -1,6 +1,6 @@
 import { PageContainer } from '@/shared/ui/PageContainer'
 
-// Показується при першому відкритті сторінки, чий код вантажиться ліниво, наприклад /vacancies/1001
+/** Видно при першому відкритті лінивої сторінки, наприклад /vacancies/1001, поки вантажиться її код */
 export function RouteHydrateFallback() {
   return (
     <PageContainer aria-busy="true">

@@ -3,6 +3,7 @@ import { Search, X } from 'lucide-react'
 import { useId, useMemo } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
+import { cx } from '@/shared/lib/cx'
 import { Button } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Checkbox'
 import { Input } from '@/shared/ui/Input'
@@ -127,7 +128,11 @@ export function VacancyFilters({
             type="button"
             onClick={onReset}
             title="Скинути фільтри"
-            className="flex h-11 cursor-pointer items-center justify-center gap-1.5 text-15/6 font-semibold text-link hover:underline md:w-11 md:shrink-0 md:rounded-10 md:border md:border-line md:bg-surface md:text-ink md:hover:border-ink"
+            className={cx(
+              'flex h-11 cursor-pointer items-center justify-center gap-1.5',
+              'text-15/6 font-semibold text-link hover:underline',
+              'md:w-11 md:shrink-0 md:rounded-10 md:border md:border-line md:bg-surface md:text-ink md:hover:border-ink',
+            )}
           >
             <X className="size-5 md:size-6" aria-hidden="true" />
             <span className="md:sr-only">Скинути фільтри</span>

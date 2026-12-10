@@ -1,7 +1,6 @@
 import { MapPin } from 'lucide-react'
 import { useId, type ReactNode, type Ref } from 'react'
 
-import { Badge } from '@/shared/ui/Badge'
 import { TagList } from '@/shared/ui/TagList'
 
 import type { Vacancy } from '../api/schemas'
@@ -10,6 +9,7 @@ import { toParagraphs } from '../lib/format-description'
 import { formatLocation } from '../lib/format-location'
 import { formatSalary } from '../lib/format-salary'
 import { CompanyLogo } from './CompanyLogo'
+import { VacancyBadges } from './VacancyBadges'
 
 type VacancyDetailsProps = {
   vacancy: Vacancy
@@ -24,7 +24,6 @@ export function VacancyDetails({ vacancy, action, titleRef }: VacancyDetailsProp
   const descriptionId = useId()
   const location = formatLocation(vacancy.city, vacancy.remote)
   const salary = formatSalary(vacancy.salary)
-  const hasBadges = vacancy.isHot || vacancy.isClosed
 
   return (
     <article
@@ -47,20 +46,7 @@ export function VacancyDetails({ vacancy, action, titleRef }: VacancyDetailsProp
             <p className="text-15 wrap-break-word text-muted md:text-16/5.5">
               {vacancy.company.name}
             </p>
-            {hasBadges && (
-              <div className="flex flex-wrap gap-2">
-                {vacancy.isHot && (
-                  <Badge variant="hot" size="details">
-                    Гаряча
-                  </Badge>
-                )}
-                {vacancy.isClosed && (
-                  <Badge variant="closed" size="details">
-                    Вакансію закрито
-                  </Badge>
-                )}
-              </div>
-            )}
+            <VacancyBadges vacancy={vacancy} size="md" />
           </div>
         </div>
         {action && <div className="md:shrink-0">{action}</div>}

@@ -2,7 +2,7 @@ import { Heart } from 'lucide-react'
 
 import { cx } from '@/shared/lib/cx'
 
-import { useToggleFavorite } from '../api/queries'
+import { useToggleFavorite } from '../api/use-toggle-favorite'
 import type { Vacancy } from '../api/schemas'
 
 type FavoriteProps = {
@@ -19,7 +19,7 @@ function HeartIcon({ filled }: { filled: boolean }) {
 }
 
 /** Сердечко в картці. Стан передає aria-pressed, тож назва не змінюється */
-export function FavoriteButton({ vacancy }: FavoriteProps) {
+export function FavoriteIconButton({ vacancy }: FavoriteProps) {
   const { mutate } = useToggleFavorite(vacancy)
 
   return (
@@ -41,7 +41,7 @@ export function FavoriteButton({ vacancy }: FavoriteProps) {
  * «Збережено, натиснуто».
  * Текст у збереженому стані accent-strong, а не accent з макета: accent на accent-soft дає 4.2:1
  */
-export function FavoriteToggle({ vacancy }: FavoriteProps) {
+export function FavoriteTextButton({ vacancy }: FavoriteProps) {
   const { mutate } = useToggleFavorite(vacancy)
 
   return (
