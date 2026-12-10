@@ -25,6 +25,8 @@ afterEach(() => {
   cleanup()
   server.resetHandlers()
   db.reset()
+  // jsdom зберігає sessionStorage між тестами одного файлу
+  sessionStorage.clear()
   expect(unhandledRequests.splice(0), 'запити без обробника MSW').toEqual([])
 })
 

@@ -32,14 +32,13 @@ describe('VacanciesPage', () => {
     expect(within(hot).getByText('Гаряча')).toBeInTheDocument()
     expect(within(hot).getByText('Київ · Віддалено')).toBeInTheDocument()
     expect(
-      within(hot).getByText('25 000 – 35 000 грн', { normalizer: normalizeSpaces }),
+      // Типовий normalizer Testing Library зводить нерозривні пробіли до звичайних
+      within(hot).getByText('25 000 – 35 000 грн'),
     ).toBeInTheDocument()
 
     const closed = screen.getByRole('article', { name: 'Адміністратор готелю' })
     expect(within(closed).getByText('Вакансію закрито')).toBeInTheDocument()
-    expect(
-      within(closed).getByText('до 19 000 грн', { normalizer: normalizeSpaces }),
-    ).toBeInTheDocument()
+    expect(within(closed).getByText('до 19 000 грн')).toBeInTheDocument()
 
     const withoutSalary = screen.getByRole('article', { name: 'Бухгалтер' })
     expect(within(withoutSalary).queryByText(/грн/)).not.toBeInTheDocument()
@@ -91,7 +90,3 @@ describe('VacanciesPage', () => {
     ).toBeInTheDocument()
   })
 })
-
-function normalizeSpaces(text: string) {
-  return text.replaceAll('\u00a0', ' ').trim()
-}
