@@ -12,9 +12,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
-    // Тести не ходять у справжній API, запити на цю адресу перехоплює MSW
-    env: { VITE_API_BASE_URL: 'https://api.test' },
-    // TODO: прибрати разом з першими тестами
-    passWithNoTests: true,
+    env: {
+      // Тести не ходять у справжній API, запити на цю адресу перехоплює MSW
+      VITE_API_BASE_URL: 'https://api.test',
+      // Календарні дні («вчора») залежать від часового поясу, тож фіксуємо його для CI і локальних машин
+      TZ: 'Europe/Kyiv',
+    },
   },
 })
