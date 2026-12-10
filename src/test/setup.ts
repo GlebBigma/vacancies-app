@@ -1,10 +1,14 @@
 import '@testing-library/jest-dom/vitest'
 
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, expect } from 'vitest'
 
 import { db } from './handlers'
 import { server } from './server'
+
+// findBy* і waitFor за замовчуванням чекають 1 с. На завантаженій машині чи в CI перший рендер
+// лінивого маршруту разом із запитом інколи не встигав, і тест падав без реальної помилки
+configure({ asyncUtilTimeout: 3000 })
 
 // jsdom не реалізує прокрутку, а ScrollRestoration з React Router її викликає
 window.scrollTo = () => undefined
