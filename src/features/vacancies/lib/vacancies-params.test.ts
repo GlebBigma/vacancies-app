@@ -84,7 +84,7 @@ describe('serializeVacanciesParams', () => {
   })
 
   it('round-trips through parseVacanciesParams', () => {
-    const params = { q: 'Кам’янець', city: 5, remote: true, page: 2 }
+    const params = { q: 'Кам\u2019янець', city: 5, remote: true, page: 2 }
     expect(parseVacanciesParams(serializeVacanciesParams(params))).toEqual(params)
   })
 })

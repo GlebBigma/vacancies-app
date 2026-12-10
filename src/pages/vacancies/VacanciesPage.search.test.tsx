@@ -2,7 +2,7 @@ import { act, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { createNumberedVacancies } from '@/test/fixtures'
+import { createNumberedVacancies, createVacancy } from '@/test/fixtures'
 import { api, db } from '@/test/handlers'
 import { renderApp } from '@/test/render'
 import { server } from '@/test/server'
@@ -22,6 +22,22 @@ describe('VacanciesPage: filters', () => {
     expect(await findHeading('Знайдено 2 вакансії')).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: 'Посада або компанія' })).toHaveValue('піксель')
     expect(screen.getByRole('checkbox', { name: 'Віддалено' })).toBeChecked()
+  })
+
+  it('finds a typographic apostrophe typed as a keyboard one', async () => {
+    db.vacancies.push(
+      createVacancy({
+        id: 1006,
+        title: 'Фармацевт',
+        company: { name: 'Аптека Здоров\u2019я поруч', logo: null },
+      }),
+    )
+    const { router } = renderApp(`/${search({ q: "здоров'я" })}`)
+
+    expect(await findHeading('Знайдено 1 вакансію')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Фармацевт' })).toBeInTheDocument()
+    // В адресі лишається те, що ввела людина, апостроф міняється лише в запиті до API
+    expect(new URLSearchParams(router.state.location.search).get('q')).toBe("здоров'я")
   })
 
   it('ignores invalid parameters in the URL', async () => {
