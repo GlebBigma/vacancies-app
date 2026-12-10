@@ -4,10 +4,10 @@ import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
 import { createQueryClient } from './query-client'
-import { routes } from './routes'
+import { createRoutes } from './routes'
 
 const queryClient = createQueryClient()
-const router = createBrowserRouter(routes)
+const router = createBrowserRouter(createRoutes())
 
 export function App() {
   return (

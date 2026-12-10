@@ -5,7 +5,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
 import { createQueryClient } from '@/app/query-client'
-import { routes } from '@/app/routes'
+import { createRoutes } from '@/app/routes'
 
 /**
  * Рендерить застосунок з тими самими маршрутами і налаштуваннями QueryClient, що й у продакшені.
@@ -18,7 +18,7 @@ export function renderApp(path = '/') {
     queries: { ...queryClient.getDefaultOptions().queries, retry: false },
   })
 
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  const router = createMemoryRouter(createRoutes(), { initialEntries: [path] })
   const user = userEvent.setup()
 
   render(
