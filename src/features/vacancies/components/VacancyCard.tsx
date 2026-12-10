@@ -44,7 +44,9 @@ export function VacancyCard({ vacancy, action, linkState, onOpen }: VacancyCardP
   return (
     <article
       aria-labelledby={titleId}
-      className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 rounded-20 border border-line bg-surface p-4 md:flex md:gap-4 md:rounded-16 md:px-6 md:py-5"
+      // Праворуч відступ менший, ніж ліворуч: у макеті сердечко стоїть за 13 px від краю на мобільному
+      // і за 17 px на десктопі
+      className="relative grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 rounded-20 border border-line bg-surface p-4 pr-3 md:flex md:gap-4 md:rounded-16 md:py-5 md:pr-4 md:pl-6"
     >
       <CompanyLogo
         name={vacancy.company.name}
