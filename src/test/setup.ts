@@ -1,12 +1,33 @@
 import '@testing-library/jest-dom/vitest'
 
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterAll, afterEach, beforeAll, expect } from 'vitest'
+
+import { db } from './handlers'
+import { server } from './server'
 
 // jsdom не реалізує прокрутку, а ScrollRestoration з React Router її викликає
 window.scrollTo = () => undefined
 
-// Без globals: true Testing Library не прибирає відрендерені компоненти сама
+// Стратегія 'error' лише пише в консоль і обриває fetch, а тест, що чекає стан помилки,
+// при цьому проходить. Тому збираємо такі запити і валимо тест явно в afterEach
+const unhandledRequests: string[] = []
+
+beforeAll(() => {
+  server.events.on('request:unhandled', ({ request }) => {
+    unhandledRequests.push(`${request.method} ${request.url}`)
+  })
+  server.listen({ onUnhandledFrame: 'error' })
+})
+
 afterEach(() => {
+  // Без globals: true Testing Library не прибирає відрендерені компоненти сама
   cleanup()
+  server.resetHandlers()
+  db.reset()
+  expect(unhandledRequests.splice(0), 'запити без обробника MSW').toEqual([])
+})
+
+afterAll(() => {
+  server.close()
 })
