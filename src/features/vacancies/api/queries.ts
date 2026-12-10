@@ -1,6 +1,7 @@
 import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 
-import { getVacancies, normalizeVacanciesParams, type VacanciesParams } from './vacancies-api'
+import { normalizeVacanciesParams, type VacanciesParams } from '../lib/vacancies-params'
+import { getCities, getVacancies } from './vacancies-api'
 
 // Спільний префікс ['vacancies'], бо isFavorite після збереження оновлюємо і в списках, і в деталях
 export const vacancyKeys = {
@@ -23,4 +24,21 @@ export function vacanciesQueryOptions(params: VacanciesParams) {
 
 export function useVacancies(params: VacanciesParams) {
   return useQuery(vacanciesQueryOptions(params))
+}
+
+export const cityKeys = {
+  all: ['cities'] as const,
+}
+
+export function citiesQueryOptions() {
+  return queryOptions({
+    queryKey: cityKeys.all,
+    queryFn: ({ signal }) => getCities(signal),
+    // Довідник міст за час роботи застосунку не змінюється
+    staleTime: Infinity,
+  })
+}
+
+export function useCities() {
+  return useQuery(citiesQueryOptions())
 }
