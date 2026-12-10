@@ -3,25 +3,23 @@ import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { deferred } from '@/test/deferred'
-import { api, db } from '@/test/handlers'
-import { renderApp } from '@/test/render'
+import { api, db, findVacancy, noContent, notFound, serverError } from '@/test/handlers'
+import { findHeading, renderApp } from '@/test/render'
 import { server } from '@/test/server'
+
+import { vacancyKeys } from './queries'
 
 function findHeart(title: string) {
   return screen.findByRole('button', { name: `Зберегти: ${title}` })
 }
 
-function findInDb(id: number | string | readonly string[] | undefined) {
-  return db.vacancies.find((vacancy) => String(vacancy.id) === String(id))
-}
-
 function isSavedOnServer(id: number) {
-  return findInDb(id)?.isFavorite
+  return findVacancy(id)?.isFavorite
 }
 
 describe('Saving a vacancy', () => {
   it('shows vacancies saved earlier', async () => {
-    const saved = findInDb(1002)
+    const saved = findVacancy(1002)
     if (saved) saved.isFavorite = true
     renderApp('/')
 
@@ -82,9 +80,7 @@ describe('Saving a vacancy', () => {
     const heart = await findHeart('Бухгалтер')
     // Оновлення списку після помилки не завершиться, тож правильний стан може дати лише відкат
     server.use(
-      http.post(api('/favorites/:id'), () =>
-        HttpResponse.json({ message: 'Error' }, { status: 500 }),
-      ),
+      http.post(api('/favorites/:id'), () => serverError()),
       http.get(api('/vacancies'), async () => {
         await delay('infinite')
       }),
@@ -112,10 +108,10 @@ describe('Saving a vacancy', () => {
       inFlight += 1
       maxInFlight = Math.max(maxInFlight, inFlight)
       if (requests.length === 1) await firstRequest.promise
-      const vacancy = findInDb(id)
+      const vacancy = findVacancy(id)
       if (vacancy) vacancy.isFavorite = method === 'POST'
       inFlight -= 1
-      return new HttpResponse(null, { status: 204 })
+      return noContent()
     }
     server.use(
       http.post(api('/favorites/:id'), ({ params }) => handle('POST', params.id)),
@@ -143,9 +139,9 @@ describe('Saving a vacancy', () => {
     server.use(
       http.post(api('/favorites/:id'), async () => {
         posts += 1
-        if (posts > 1) return new HttpResponse(null, { status: 204 })
+        if (posts > 1) return noContent()
         await firstPost.promise
-        return HttpResponse.json({ message: 'Error' }, { status: 500 })
+        return serverError()
       }),
       http.delete(api('/favorites/:id'), async () => {
         deleteStarted = true
@@ -172,9 +168,9 @@ describe('Saving a vacancy', () => {
     server.use(
       http.post(api('/favorites/:id'), async ({ params }) => {
         await post.promise
-        const vacancy = findInDb(params.id)
+        const vacancy = findVacancy(params.id)
         if (vacancy) vacancy.isFavorite = true
-        return new HttpResponse(null, { status: 204 })
+        return noContent()
       }),
       http.delete(api('/favorites/:id'), async () => {
         deleteStarted = true
@@ -211,7 +207,7 @@ describe('Saving a vacancy', () => {
         await delay('infinite')
       }),
     )
-    void queryClient.refetchQueries({ queryKey: ['vacancies', 'list'] })
+    void queryClient.refetchQueries({ queryKey: vacancyKeys.lists() })
     await waitFor(() => expect(listRequested).toBe(true))
 
     await user.click(heart)
@@ -220,19 +216,15 @@ describe('Saving a vacancy', () => {
 
     // Без cancelQueries запит дочекався б відповіді, записав старе isFavorite і лише тоді став idle
     await waitFor(() =>
-      expect(queryClient.getQueryState(['vacancies', 'list', {}])?.fetchStatus).toBe('idle'),
+      expect(queryClient.getQueryState(vacancyKeys.list({}))?.fetchStatus).toBe('idle'),
     )
     expect(heart).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('explains when removing from saved fails', async () => {
-    const saved = findInDb(1003)
+    const saved = findVacancy(1003)
     if (saved) saved.isFavorite = true
-    server.use(
-      http.delete(api('/favorites/:id'), () =>
-        HttpResponse.json({ message: 'Error' }, { status: 500 }),
-      ),
-    )
+    server.use(http.delete(api('/favorites/:id'), () => serverError()))
     const { user } = renderApp('/')
 
     const heart = await findHeart('Бухгалтер')
@@ -252,7 +244,7 @@ describe('Saving a vacancy', () => {
         // Перший запит деталей висить, тож сторінка показує копію зі списку. Після збереження
         // onSettled запитує деталі знову, і API відповідає, що вакансії вже немає
         if (detailRequests === 1) await delay('infinite')
-        return HttpResponse.json({ message: 'Not Found' }, { status: 404 })
+        return notFound()
       }),
     )
     const { user } = renderApp('/')
@@ -260,8 +252,6 @@ describe('Saving a vacancy', () => {
     await user.click(await screen.findByRole('link', { name: 'Бухгалтер' }))
     await user.click(await screen.findByRole('button', { name: 'Зберегти' }))
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Вакансію не знайдено' }),
-    ).toBeInTheDocument()
+    expect(await findHeading('Вакансію не знайдено')).toBeInTheDocument()
   })
 })

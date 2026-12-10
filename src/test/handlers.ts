@@ -18,12 +18,24 @@ export const db = {
   },
 }
 
-function notFound() {
+export function notFound() {
   return HttpResponse.json({ message: 'Not Found' }, { status: 404 })
 }
 
-function findVacancy(id: string | readonly string[] | undefined): Vacancy | undefined {
-  return db.vacancies.find((vacancy) => String(vacancy.id) === id)
+export function serverError() {
+  return HttpResponse.json({ message: 'Error' }, { status: 500 })
+}
+
+/** Відповідь на POST і DELETE /favorites */
+export function noContent() {
+  return new HttpResponse(null, { status: 204 })
+}
+
+/** id приходить з адреси запиту рядком, а з тесту числом */
+export function findVacancy(
+  id: number | string | readonly string[] | undefined,
+): Vacancy | undefined {
+  return db.vacancies.find((vacancy) => String(vacancy.id) === String(id))
 }
 
 /** Верхня межа зарплати: `to`, а без нього `from`. Так фільтрує справжній API */
@@ -109,13 +121,13 @@ export const handlers = [
     const vacancy = findVacancy(params.id)
     if (!vacancy) return notFound()
     vacancy.isFavorite = true
-    return new HttpResponse(null, { status: 204 })
+    return noContent()
   }),
 
   http.delete(api('/favorites/:id'), ({ params }) => {
     const vacancy = findVacancy(params.id)
     if (!vacancy) return notFound()
     vacancy.isFavorite = false
-    return new HttpResponse(null, { status: 204 })
+    return noContent()
   }),
 ]

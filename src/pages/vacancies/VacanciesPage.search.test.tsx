@@ -1,15 +1,11 @@
 import { act, screen, within } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { http } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { createNumberedVacancies, createVacancy } from '@/test/fixtures'
-import { api, db } from '@/test/handlers'
-import { renderApp } from '@/test/render'
+import { api, db, serverError } from '@/test/handlers'
+import { findHeading, preventNewTabNavigation, renderApp } from '@/test/render'
 import { server } from '@/test/server'
-
-function findHeading(name: string) {
-  return screen.findByRole('heading', { level: 1, name })
-}
 
 function search(params: Record<string, string>) {
   return `?${new URLSearchParams(params)}`
@@ -156,9 +152,7 @@ describe('VacanciesPage: filters', () => {
   })
 
   it('names the selected city when the cities failed to load', async () => {
-    server.use(
-      http.get(api('/cities'), () => HttpResponse.json({ message: 'Error' }, { status: 500 })),
-    )
+    server.use(http.get(api('/cities'), () => serverError()))
     renderApp('/?city=2')
 
     expect(await screen.findByDisplayValue('Міста не завантажились')).toBeInTheDocument()
@@ -237,6 +231,7 @@ describe('VacanciesPage: pagination', () => {
     const pagination = await screen.findByRole('navigation', { name: 'Сторінки результатів' })
     const link = within(pagination).getByRole('link', { name: 'Сторінка 2' })
 
+    preventNewTabNavigation()
     await user.keyboard('{Meta>}')
     await user.click(link)
     await user.keyboard('{/Meta}')

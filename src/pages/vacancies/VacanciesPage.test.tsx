@@ -2,8 +2,8 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { api } from '@/test/handlers'
-import { renderApp } from '@/test/render'
+import { api, serverError } from '@/test/handlers'
+import { findHeading, renderApp } from '@/test/render'
 import { server } from '@/test/server'
 
 describe('VacanciesPage', () => {
@@ -11,9 +11,7 @@ describe('VacanciesPage', () => {
     renderApp('/')
 
     expect(screen.getByRole('status')).toHaveTextContent('Завантаження вакансій')
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Знайдено 5 вакансій' }),
-    ).toBeInTheDocument()
+    expect(await findHeading('Знайдено 5 вакансій')).toBeInTheDocument()
     expect(screen.getAllByRole('article')).toHaveLength(5)
     expect(screen.getByRole('status')).toHaveTextContent('Знайдено 5 вакансій')
   })
@@ -46,7 +44,7 @@ describe('VacanciesPage', () => {
 
   it('shows an error and loads the list again on retry', async () => {
     server.use(
-      http.get(api('/vacancies'), () => HttpResponse.json({ message: 'Error' }, { status: 500 }), {
+      http.get(api('/vacancies'), () => serverError(), {
         once: true,
       }),
     )
@@ -57,19 +55,15 @@ describe('VacanciesPage', () => {
 
     await user.click(within(alert).getByRole('button', { name: 'Спробувати ще' }))
 
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Знайдено 5 вакансій' }),
-    ).toHaveFocus()
+    expect(await findHeading('Знайдено 5 вакансій')).toHaveFocus()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('keeps the list when a background refetch fails', async () => {
     const { queryClient } = renderApp('/')
-    await screen.findByRole('heading', { level: 1, name: 'Знайдено 5 вакансій' })
+    await findHeading('Знайдено 5 вакансій')
 
-    server.use(
-      http.get(api('/vacancies'), () => HttpResponse.json({ message: 'Error' }, { status: 500 })),
-    )
+    server.use(http.get(api('/vacancies'), () => serverError()))
     await queryClient.refetchQueries()
 
     expect(screen.getAllByRole('article')).toHaveLength(5)

@@ -2,13 +2,11 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { api, db } from '@/test/handlers'
-import { renderApp } from '@/test/render'
+import { vacancyKeys } from '@/features/vacancies/api/queries'
+import { deferred } from '@/test/deferred'
+import { api, findVacancy, notFound, serverError } from '@/test/handlers'
+import { findHeading, preventNewTabNavigation, renderApp } from '@/test/render'
 import { server } from '@/test/server'
-
-function findTitle(name: string) {
-  return screen.findByRole('heading', { level: 1, name })
-}
 
 /** Значення факту за підписом: «Місто», «Зарплата», «Опубліковано» */
 function getFact(label: string) {
@@ -19,7 +17,7 @@ describe('VacancyPage', () => {
   it('shows the vacancy with facts, tags and description', async () => {
     renderApp('/vacancies/1001')
 
-    expect(await findTitle('Frontend-розробник (Junior)')).toBeInTheDocument()
+    expect(await findHeading('Frontend-розробник (Junior)')).toBeInTheDocument()
     expect(document.title).toBe('Frontend-розробник (Junior) · Студія Піксель')
 
     const details = screen.getByRole('article', { name: 'Frontend-розробник (Junior)' })
@@ -46,21 +44,21 @@ describe('VacancyPage', () => {
   it('leaves out the salary when there is none', async () => {
     renderApp('/vacancies/1003')
 
-    await findTitle('Бухгалтер')
+    await findHeading('Бухгалтер')
     expect(screen.queryByText('Зарплата', { selector: 'dt' })).not.toBeInTheDocument()
   })
 
   it('shows the closed badge', async () => {
     renderApp('/vacancies/1004')
 
-    await findTitle('Адміністратор готелю')
+    await findHeading('Адміністратор готелю')
     expect(screen.getByText('Вакансію закрито')).toBeInTheDocument()
   })
 
   it('shows "not found" for a missing vacancy', async () => {
     renderApp('/vacancies/99999')
 
-    expect(await findTitle('Вакансію не знайдено')).toBeInTheDocument()
+    expect(await findHeading('Вакансію не знайдено')).toBeInTheDocument()
     expect(document.title).toBe('Вакансію не знайдено')
   })
 
@@ -69,20 +67,21 @@ describe('VacancyPage', () => {
     server.use(
       http.get(api('/vacancies/:id'), () => {
         requested = true
-        return HttpResponse.json({ message: 'Not Found' }, { status: 404 })
+        return notFound()
       }),
     )
     renderApp('/vacancies/abc')
 
-    expect(await findTitle('Вакансію не знайдено')).toHaveFocus()
+    expect(await findHeading('Вакансію не знайдено')).toHaveFocus()
     expect(requested).toBe(false)
   })
 
   it('does not take focus away from the user while loading', async () => {
+    const response = deferred()
     server.use(
       http.get(api('/vacancies/:id'), async ({ params }) => {
-        await delay(100)
-        return HttpResponse.json(db.vacancies.find((vacancy) => String(vacancy.id) === params.id))
+        await response.promise
+        return HttpResponse.json(findVacancy(params.id))
       }),
     )
     const { user } = renderApp('/vacancies/1001')
@@ -94,19 +93,16 @@ describe('VacancyPage', () => {
     for (let i = 0; i < 10 && document.activeElement !== back; i++) await user.tab()
     expect(back).toHaveFocus()
 
-    await findTitle('Frontend-розробник (Junior)')
+    response.resolve()
+    await findHeading('Frontend-розробник (Junior)')
     expect(back).toHaveFocus()
   })
 
   it('shows an error and moves focus to the title after a successful retry', async () => {
     server.use(
-      http.get(
-        api('/vacancies/:id'),
-        () => HttpResponse.json({ message: 'Error' }, { status: 500 }),
-        {
-          once: true,
-        },
-      ),
+      http.get(api('/vacancies/:id'), () => serverError(), {
+        once: true,
+      }),
     )
     const { user } = renderApp('/vacancies/1001')
 
@@ -114,12 +110,12 @@ describe('VacancyPage', () => {
     expect(alert).toHaveTextContent('Не вдалося завантажити вакансію')
     await user.click(within(alert).getByRole('button', { name: 'Спробувати ще' }))
 
-    expect(await findTitle('Frontend-розробник (Junior)')).toHaveFocus()
+    expect(await findHeading('Frontend-розробник (Junior)')).toHaveFocus()
   })
 
   it('links back to the list when opened directly', async () => {
     renderApp('/vacancies/1001')
-    await findTitle('Frontend-розробник (Junior)')
+    await findHeading('Frontend-розробник (Junior)')
 
     expect(screen.getByRole('link', { name: 'До списку вакансій' })).toHaveAttribute('href', '/')
   })
@@ -136,20 +132,16 @@ describe('VacancyPage: coming from the list', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Бухгалтер' }))
 
-    expect(await findTitle('Бухгалтер')).toHaveFocus()
+    expect(await findHeading('Бухгалтер')).toHaveFocus()
   })
 
   it('keeps the vacancy from the list when the request fails', async () => {
-    server.use(
-      http.get(api('/vacancies/:id'), () =>
-        HttpResponse.json({ message: 'Error' }, { status: 500 }),
-      ),
-    )
+    server.use(http.get(api('/vacancies/:id'), () => serverError()))
     const { user, queryClient } = renderApp('/')
 
     await user.click(await screen.findByRole('link', { name: 'Бухгалтер' }))
     await waitFor(() =>
-      expect(queryClient.getQueryState(['vacancies', 'detail', 1003])?.status).toBe('error'),
+      expect(queryClient.getQueryState(vacancyKeys.detail(1003))?.status).toBe('error'),
     )
 
     expect(screen.getByRole('heading', { level: 1, name: 'Бухгалтер' })).toHaveFocus()
@@ -157,16 +149,12 @@ describe('VacancyPage: coming from the list', () => {
   })
 
   it('shows "not found" when a vacancy from the list was deleted', async () => {
-    server.use(
-      http.get(api('/vacancies/:id'), () =>
-        HttpResponse.json({ message: 'Not Found' }, { status: 404 }),
-      ),
-    )
+    server.use(http.get(api('/vacancies/:id'), () => notFound()))
     const { user } = renderApp('/')
 
     await user.click(await screen.findByRole('link', { name: 'Бухгалтер' }))
 
-    expect(await findTitle('Вакансію не знайдено')).toHaveFocus()
+    expect(await findHeading('Вакансію не знайдено')).toHaveFocus()
   })
 
   it('goes back to the same list with its filters', async () => {
@@ -174,7 +162,7 @@ describe('VacancyPage: coming from the list', () => {
     const { user, router } = renderApp(`/${search}`)
 
     await user.click(await screen.findByRole('link', { name: 'Копірайтер' }))
-    await findTitle('Копірайтер')
+    await findHeading('Копірайтер')
     const back = screen.getByRole('link', { name: 'До списку вакансій' })
     expect(back).toHaveAttribute('href', `/${search}`)
 
@@ -183,7 +171,7 @@ describe('VacancyPage: coming from the list', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
     expect(router.state.historyAction).toBe('POP')
     expect(router.state.location.search).toBe(search)
-    expect(await findTitle('Знайдено 2 вакансії')).toBeInTheDocument()
+    expect(await findHeading('Знайдено 2 вакансії')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Копірайтер' })).toHaveFocus()
   })
 
@@ -191,7 +179,7 @@ describe('VacancyPage: coming from the list', () => {
     const { user, router } = renderApp('/')
 
     await user.click(await screen.findByRole('link', { name: 'Бухгалтер' }))
-    await findTitle('Бухгалтер')
+    await findHeading('Бухгалтер')
     await act(() => router.navigate(-1))
 
     expect(await screen.findByRole('link', { name: 'Бухгалтер' })).toHaveFocus()
@@ -201,7 +189,8 @@ describe('VacancyPage: coming from the list', () => {
     const { user, router } = renderApp('/')
 
     await user.click(await screen.findByRole('link', { name: 'Бухгалтер' }))
-    await findTitle('Бухгалтер')
+    await findHeading('Бухгалтер')
+    preventNewTabNavigation()
     await user.keyboard('{Meta>}')
     await user.click(screen.getByRole('link', { name: 'До списку вакансій' }))
     await user.keyboard('{/Meta}')
