@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { NavigationType, useLocation, useNavigationType } from 'react-router'
 
 import { useCities, useVacancies } from '@/features/vacancies/api/queries'
+import { FavoriteButton } from '@/features/vacancies/components/FavoriteButton'
 import { VacancyFilters } from '@/features/vacancies/components/VacancyFilters'
 import { VacancyList, VacancyListSkeleton } from '@/features/vacancies/components/VacancyList'
 import { formatVacanciesFound } from '@/features/vacancies/lib/format-count'
@@ -167,6 +168,7 @@ export function VacanciesPage() {
             vacancies={data.items}
             linkState={{ listSearch: location.search }}
             onOpen={rememberReturnFocus}
+            renderAction={(vacancy) => <FavoriteButton vacancy={vacancy} />}
           />
         </div>
       )}

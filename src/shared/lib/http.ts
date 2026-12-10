@@ -79,6 +79,12 @@ export async function sendCommand(path: string, method: 'POST' | 'DELETE'): Prom
   await send(path, { method })
 }
 
+/** Запит не дійшов або не отримав відповіді: fetch кидає TypeError, наш таймаут дає TimeoutError */
+export function isNetworkError(error: unknown): boolean {
+  // За name, а не instanceof DOMException: у тестах з jsdom це різні класи DOMException
+  return error instanceof TypeError || (error instanceof Error && error.name === 'TimeoutError')
+}
+
 /**
  * Повторюємо мережеві помилки, таймаут, 5xx і 429. Інші 4xx і помилку схеми не повторюємо,
  * бо повтор поверне те саме. AbortError теж ні: це TanStack Query сам скасував запит.
@@ -88,10 +94,5 @@ export function isRetryableError(error: unknown): boolean {
     return error.status >= 500 || error.status === 429
   }
 
-  // За name, а не instanceof DOMException: у тестах з jsdom це різні класи DOMException
-  if (error instanceof Error && error.name === 'TimeoutError') {
-    return true
-  }
-
-  return error instanceof TypeError
+  return isNetworkError(error)
 }

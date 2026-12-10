@@ -116,7 +116,7 @@ export function VacancyCard({ vacancy, action, linkState, onOpen }: VacancyCardP
 
       <div className="contents md:flex md:shrink-0 md:flex-col md:items-end md:justify-between md:gap-2">
         {action && (
-          <div className="relative z-10 col-start-3 row-span-2 row-start-1 self-start">
+          <div className="relative z-10 col-start-3 row-span-2 row-start-1 self-start md:self-end">
             {action}
           </div>
         )}

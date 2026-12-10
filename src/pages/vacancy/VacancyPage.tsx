@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { useVacancy, useVacancyFromLists } from '@/features/vacancies/api/queries'
+import { FavoriteToggle } from '@/features/vacancies/components/FavoriteButton'
 import { VacancyDetails } from '@/features/vacancies/components/VacancyDetails'
 import { VacancyDetailsSkeleton } from '@/features/vacancies/components/VacancyDetailsSkeleton'
 import { parseListLinkState } from '@/features/vacancies/lib/list-link-state'
@@ -32,8 +33,9 @@ function VacancyContent({ id }: { id: number }) {
 
   const isNotFound = error instanceof ApiError && error.status === 404
   // placeholderData зникає, щойно запит завершився помилкою. Якщо вакансію вже показали зі списку,
-  // лишаємо її, як і список при невдалому фоновому оновленні. При 404 вакансію видалили, її не лишаємо
-  const vacancy = data ?? (isError && !isNotFound ? listCopy : undefined)
+  // лишаємо її, як і список при невдалому фоновому оновленні. 404 означає, що вакансію видалили:
+  // тоді не показуємо ні копію, ні дані в кеші, бо їх міг записати туди клік по сердечку
+  const vacancy = isNotFound ? undefined : (data ?? (isError ? listCopy : undefined))
 
   // Посилання в списку чи кнопка повтору, на яких був фокус, зникли. Переносимо фокус на назву:
   // скрінрідер її прочитає, а Tab поведе далі по вакансії
@@ -48,7 +50,11 @@ function VacancyContent({ id }: { id: number }) {
       {vacancy ? (
         <>
           <title>{`${vacancy.title} · ${vacancy.company.name}`}</title>
-          <VacancyDetails vacancy={vacancy} titleRef={titleRef} />
+          <VacancyDetails
+            vacancy={vacancy}
+            titleRef={titleRef}
+            action={<FavoriteToggle vacancy={vacancy} />}
+          />
         </>
       ) : isPending ? (
         <>
