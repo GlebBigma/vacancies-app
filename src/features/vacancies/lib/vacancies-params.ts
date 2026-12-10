@@ -69,6 +69,15 @@ export function serializeVacanciesParams(params: VacanciesParams): URLSearchPara
   return searchParams
 }
 
+/**
+ * id вакансії з адреси `/vacancies/:id`. Невалідний id (`abc`, `0`, `1001.5`) дає undefined, і сторінка
+ * одразу показує «Вакансію не знайдено»: API на нього все одно відповів би 404.
+ */
+export function parseVacancyId(value: string | undefined): number | undefined {
+  const result = positiveInt.safeParse(value)
+  return result.success ? result.data : undefined
+}
+
 /** Чи задано хоч один фільтр. Номер сторінки не рахується */
 export function hasFilters(params: VacanciesParams): boolean {
   const { q, city, salaryFrom, remote } = normalizeVacanciesParams(params)

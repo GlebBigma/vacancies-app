@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { Link, type To } from 'react-router'
 
 import { cx } from '@/shared/lib/cx'
+import { isPlainClick } from '@/shared/lib/is-plain-click'
 import { ELLIPSIS, getPaginationItems } from '@/shared/lib/pagination'
 
 type PaginationProps = {
@@ -17,12 +18,9 @@ const ITEM = 'flex size-11 items-center justify-center rounded-10'
 
 /** Сторінки є посиланнями, а не кнопками: кожна має свою адресу, її можна відкрити в новій вкладці */
 export function Pagination({ page, pages, getPageLink, onNavigate }: PaginationProps) {
-  // Link викликає onClick і тоді, коли сторінку відкривають у новій вкладці через Cmd/Ctrl+клік.
-  // Поточна сторінка при цьому не змінюється, тож і фокус переносити не треба
+  // Link викликає onClick і тоді, коли сторінку відкривають у новій вкладці через Cmd/Ctrl+клік
   const handleClick = (event: MouseEvent) => {
-    const isPlainClick =
-      event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-    if (isPlainClick) onNavigate?.()
+    if (isPlainClick(event)) onNavigate?.()
   }
 
   return (

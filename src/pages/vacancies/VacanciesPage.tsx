@@ -1,10 +1,12 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { NavigationType, useLocation, useNavigationType } from 'react-router'
 
 import { useCities, useVacancies } from '@/features/vacancies/api/queries'
 import { VacancyFilters } from '@/features/vacancies/components/VacancyFilters'
 import { VacancyList, VacancyListSkeleton } from '@/features/vacancies/components/VacancyList'
 import { formatVacanciesFound } from '@/features/vacancies/lib/format-count'
 import { hasFilters } from '@/features/vacancies/lib/vacancies-params'
+import { getVacancyPath } from '@/features/vacancies/lib/vacancy-path'
 import { cx } from '@/shared/lib/cx'
 import { ApiError } from '@/shared/lib/http'
 import { Button } from '@/shared/ui/Button'
@@ -13,10 +15,14 @@ import { Pagination } from '@/shared/ui/Pagination'
 import { Skeleton } from '@/shared/ui/Skeleton'
 import { StatusMessage } from '@/shared/ui/StatusMessage'
 
+import { rememberReturnFocus, takeReturnFocus } from './return-focus'
 import { toSearch, useVacanciesParams } from './use-vacancies-params'
 
 export function VacanciesPage() {
   const [params, setParams] = useVacanciesParams()
+  const location = useLocation()
+  const navigationType = useNavigationType()
+  const listRef = useRef<HTMLDivElement>(null)
   const { data, isPending, isPlaceholderData, isError, error, refetch } = useVacancies(params)
   const { data: cities, isError: isCitiesError } = useCities()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -33,6 +39,18 @@ export function VacanciesPage() {
   // лишився внизу, переносимо його на заголовок: звідти клавіатура і скрінрідер почнуть новий список.
   // Не в поле пошуку: на телефоні фокус у полі відкрив би клавіатуру
   const focusHeading = () => headingRef.current?.focus({ preventScroll: true })
+
+  // Після «Назад» зі сторінки вакансії ставимо фокус на картку, з якої прийшли. Інакше він на body,
+  // і перший Tab веде на поле пошуку вгорі, хоча прокрутка відновилась до картки. focus() без
+  // preventScroll: якщо прокрутка не відновилась (список вантажився заново), картка сама стане видимою
+  useEffect(() => {
+    if (navigationType !== NavigationType.Pop || !hasItems) return
+
+    const vacancyId = takeReturnFocus()
+    if (vacancyId === undefined) return
+
+    listRef.current?.querySelector<HTMLElement>(`a[href="${getVacancyPath(vacancyId)}"]`)?.focus()
+  }, [navigationType, hasItems])
 
   return (
     <div className="flex flex-col gap-6">
@@ -141,10 +159,15 @@ export function VacanciesPage() {
       {hasItems && (
         // Поки вантажиться нова сторінка, видно попередню, але приглушено
         <div
+          ref={listRef}
           aria-busy={isPlaceholderData}
           className={cx('transition-opacity', isPlaceholderData && 'opacity-60')}
         >
-          <VacancyList vacancies={data.items} />
+          <VacancyList
+            vacancies={data.items}
+            linkState={{ listSearch: location.search }}
+            onOpen={rememberReturnFocus}
+          />
         </div>
       )}
 

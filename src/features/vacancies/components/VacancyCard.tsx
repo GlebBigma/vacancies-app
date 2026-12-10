@@ -3,6 +3,7 @@ import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { cx } from '@/shared/lib/cx'
+import { isPlainClick } from '@/shared/lib/is-plain-click'
 import { Badge } from '@/shared/ui/Badge'
 import { TagList } from '@/shared/ui/TagList'
 
@@ -10,12 +11,18 @@ import type { Vacancy } from '../api/schemas'
 import { formatRelativeDate } from '../lib/format-date'
 import { formatLocation } from '../lib/format-location'
 import { formatSalary } from '../lib/format-salary'
+import type { ListLinkState } from '../lib/list-link-state'
+import { getVacancyPath } from '../lib/vacancy-path'
 import { CompanyLogo } from './CompanyLogo'
 
 type VacancyCardProps = {
   vacancy: Vacancy
   /** Кнопка в картці, наприклад «зберегти» */
   action?: ReactNode
+  /** Передається в історію разом з переходом, щоб сторінка вакансії могла повернути до списку */
+  linkState?: ListLinkState
+  /** Звичайний клік по картці. Cmd/Ctrl+клік відкриває нову вкладку і сюди не потрапляє */
+  onOpen?: (id: number) => void
 }
 
 /*
@@ -28,7 +35,7 @@ type VacancyCardProps = {
  * і фокус теж малюємо на ::after, щоб рамка обводила картку, а не лише заголовок.
  * Кнопка всередині <a> була б невалідним HTML, тому вона лежить поруч і вище за z-index.
  */
-export function VacancyCard({ vacancy, action }: VacancyCardProps) {
+export function VacancyCard({ vacancy, action, linkState, onOpen }: VacancyCardProps) {
   const titleId = useId()
   const location = formatLocation(vacancy.city, vacancy.remote)
   const salary = formatSalary(vacancy.salary)
@@ -54,7 +61,11 @@ export function VacancyCard({ vacancy, action }: VacancyCardProps) {
               className="col-start-2 row-start-1 text-16/5.5 font-semibold wrap-break-word md:min-w-0 md:text-18"
             >
               <Link
-                to={`/vacancies/${vacancy.id}`}
+                to={getVacancyPath(vacancy.id)}
+                state={linkState}
+                onClick={(event) => {
+                  if (isPlainClick(event)) onOpen?.(vacancy.id)
+                }}
                 className={cx(
                   'hover:underline focus-visible:outline-none',
                   'after:absolute after:inset-0 after:rounded-20 md:after:rounded-16',

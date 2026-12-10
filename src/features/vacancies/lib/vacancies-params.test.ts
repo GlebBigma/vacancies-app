@@ -4,6 +4,7 @@ import {
   hasFilters,
   normalizeVacanciesParams,
   parseVacanciesParams,
+  parseVacancyId,
   serializeVacanciesParams,
 } from './vacancies-params'
 
@@ -93,5 +94,15 @@ describe('hasFilters', () => {
     expect(hasFilters({ page: 3 })).toBe(false)
     expect(hasFilters({ q: ' ', remote: false })).toBe(false)
     expect(hasFilters({ remote: true })).toBe(true)
+  })
+})
+
+describe('parseVacancyId', () => {
+  it('reads a positive integer', () => {
+    expect(parseVacancyId('1001')).toBe(1001)
+  })
+
+  it.each([undefined, '', 'abc', '0', '-1', '1001.5', '+5', '1e3'])('rejects %s', (value) => {
+    expect(parseVacancyId(value)).toBeUndefined()
   })
 })
